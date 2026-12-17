@@ -23,6 +23,7 @@ a{color:inherit;text-decoration:none;cursor:pointer}
 #nav .links{position:absolute;display:flex;align-items:baseline}
 #nav .links a{letter-spacing:-.005em;white-space:nowrap}
 #nav.inv .logo,#nav.inv .links a{color:var(--on)}
+#toast{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);z-index:50;background:#0E1426;color:#fff;font-size:14px;letter-spacing:-.005em;padding:10px 18px;border-radius:999px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
 /* ---------- pill ---------- */
 #pill{position:absolute;z-index:2;background:var(--cobalt);cursor:pointer;
   transition:background-color .7s cubic-bezier(.45,0,.2,1)}
@@ -96,6 +97,7 @@ a{color:inherit;text-decoration:none;cursor:pointer}
       <a href="#" id="bagLink">Bag (<span id="bagCount">2</span>)</a>
     </div>
   </nav>
+  <div id="toast" role="status" aria-live="polite"></div>
 
   <div id="pill" role="button" tabindex="0" aria-label="Configure Fold One"></div>
   <div class="pillLayer" id="pillClosed">
@@ -214,7 +216,7 @@ const stage = $("stage"), pill = $("pill"), pillClosed = $("pillClosed"),
   nav = $("nav"), navLinks = $("navLinks"), bagLink = $("bagLink"), bagCount = $("bagCount"),
   backBtn = $("back"), cfgTitle = $("cfgTitle"), tabsEl = $("tabs"),
   optLabel = $("optLabel"), tilesEl = $("tiles"), flyEl = $("fly"),
-  bikeLayer = $("bikeLayer");
+  bikeLayer = $("bikeLayer"), toastEl = $("toast");
 /* build bike elements */
 const bikeEls = BIKES.map((b,i) => {
   const d = document.createElement("div");
@@ -632,6 +634,28 @@ function startIntro(){
   })(t0);
 }
 /* ================= input ================= */
+/* header nav: every link does something real (they were dead href="#" before) */
+let toastTimer = 0;
+function showToast(msg){
+  toastEl.textContent = msg;
+  toastEl.style.opacity = "1";
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastEl.style.opacity = "0"; }, 2200);
+}
+function backToLineup(){
+  state.lastInput = performance.now();
+  if (state.open) closeConfig();
+  else nextBike();
+}
+nav.querySelector(".logo").addEventListener("click", e => { e.preventDefault(); backToLineup(); });
+navLinks.querySelector('[data-nav="bikes"]').addEventListener("click", e => { e.preventDefault(); backToLineup(); });
+navLinks.querySelector('[data-nav="parts"]').addEventListener("click", e => { e.preventDefault(); state.lastInput = performance.now(); openConfig(); });
+navLinks.querySelector('[data-nav="journal"]').addEventListener("click", e => { e.preventDefault(); showToast("Journal — coming soon"); });
+bagLink.addEventListener("click", e => {
+  e.preventDefault();
+  const n = bagCount.textContent;
+  showToast("Bag — " + n + (n === "1" ? " bike" : " bikes"));
+});
 $("nextBtn").addEventListener("click", () => { state.lastInput = performance.now(); nextBike(); });
 $("prevBtn").addEventListener("click", () => { state.lastInput = performance.now(); prevBike(); });
 pill.addEventListener("click", () => { if (!state.dragging) openConfig(); });
