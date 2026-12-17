@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pliko — Fold Bike Line-up Configurator</title>
+<link rel="stylesheet" href="fonts-inter.css">
+<link rel="stylesheet" href="fonts-news.css">
+<style>
+
+
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{font-family:"Inter Tight",system-ui,-apple-system,sans-serif;background:#EFF1F4;color:#0E1426;-webkit-font-smoothing:antialiased}
+#stage{position:fixed;inset:0;overflow:hidden;background:#EFF1F4;touch-action:pan-y;user-select:none;-webkit-user-select:none;
+  --cobalt:#3A5EB8;--cobalt-hi:#4C72D0;--plus:#6E97EC;--tint:#D2DAEC;--on:#F2F5FD;--accent:#3A5EB8}
+button{font-family:inherit;background:none;border:none;cursor:pointer;color:inherit}
+a{color:inherit;text-decoration:none;cursor:pointer}
+/* ---------- nav ---------- */
+#nav{position:absolute;top:0;left:0;width:100%;z-index:6;pointer-events:none}
+#nav .logo,#nav .links a{pointer-events:auto}
+#nav .logo{position:absolute;font-weight:600;letter-spacing:-.01em}
+#nav .links{position:absolute;display:flex;align-items:baseline}
+#nav .links a{letter-spacing:-.005em;white-space:nowrap}
+#nav.inv .logo,#nav.inv .links a{color:var(--on)}
+/* ---------- pill ---------- */
+#pill{position:absolute;z-index:2;background:var(--cobalt);cursor:pointer;
+  transition:background-color .7s cubic-bezier(.45,0,.2,1)}
+#pill:focus-visible{outline:2px solid var(--on);outline-offset:3px}
+.pillLayer{position:absolute;left:0;top:0;z-index:3;pointer-events:none;color:var(--on)}
+.pillLayer .plabel{position:absolute;text-align:center;transform:translateX(-50%);font-weight:400;white-space:nowrap}
+.pillLayer .pf{position:absolute;font-weight:700;line-height:.8;letter-spacing:-.04em;color:var(--cobalt-hi);
+  transition:color .7s cubic-bezier(.45,0,.2,1)}
+.pillLayer .ppriceLabel{position:absolute;color:color-mix(in srgb, var(--on) 62%, transparent);white-space:nowrap}
+.pillLayer .pprice{position:absolute;letter-spacing:.005em;white-space:nowrap}
+/* open-panel text (on the pill) */
+#openName{position:absolute;font-weight:300;white-space:nowrap;color:var(--on)}
+#openF{position:absolute;z-index:3;font-weight:700;line-height:.8;letter-spacing:-.04em;color:var(--on);opacity:.09;pointer-events:none}
+#openPriceLabel{position:absolute;color:color-mix(in srgb, var(--on) 62%, transparent);white-space:nowrap}
+#openPrice{position:absolute;white-space:nowrap;color:var(--on)}
+/* ---------- bikes ---------- */
+#bikeLayer{position:absolute;inset:0;pointer-events:none}
+.bike{position:absolute;background-repeat:no-repeat;will-change:left,top,width,height,opacity}
+.bike.cur{z-index:3}
+.bike.other{z-index:2}
+/* ---------- plus ---------- */
+#plus{position:absolute;z-index:4;border-radius:50%;background:var(--plus);display:flex;align-items:center;justify-content:center;
+  transition:background-color .7s cubic-bezier(.45,0,.2,1),transform .25s cubic-bezier(.3,1.6,.5,1)}
+#plus:hover{transform:scale(1.08)}
+#plus svg{display:block}
+/* ---------- title / controls ---------- */
+#title{position:absolute;z-index:1;font-weight:700;letter-spacing:-.012em;white-space:nowrap;overflow:hidden;line-height:1}
+#title .pad{display:inline-block;padding:.08em .1em .18em 0}
+#titleWord2{display:inline-block;font-family:"Newsreader",serif;font-style:italic;font-weight:400;letter-spacing:-.02em;will-change:transform}
+#controls{position:absolute;z-index:6;display:flex;align-items:center}
+#counter{font-variant-numeric:tabular-nums;white-space:nowrap}
+#counter .dim{opacity:.55}
+.arrowBtn{border:1px solid #0E1426;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background-color .2s,color .2s}
+.arrowBtn:hover{background:#0E1426;color:#EFF1F4}
+.arrowBtn svg{display:block}
+/* ---------- right column (configure) ---------- */
+#rightCol{position:absolute;inset:0;z-index:5;pointer-events:none}
+#rightCol button,#rightCol .tab,#rightCol .tile{pointer-events:auto}
+#back{position:absolute;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--accent);color:var(--accent);border-radius:999px;white-space:nowrap}
+#back:hover{background:var(--accent);color:#fff}
+#cfgTitle{position:absolute;font-weight:700;letter-spacing:-.012em;line-height:.98;white-space:nowrap}
+#cfgTitle em{font-family:"Newsreader",serif;font-style:italic;font-weight:400;letter-spacing:-.025em}
+#tabs{position:absolute;display:flex}
+.tab{border:1px solid #DFE3EC;background:#fff;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#0E1426}
+.tab.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.tab svg{display:block}
+#optLabel{position:absolute;font-weight:700;white-space:nowrap}
+#tiles{position:absolute;display:flex}
+.tile{position:relative;background:#fff;border:1px solid #E4E7EE;border-radius:14px;display:flex;align-items:flex-start;justify-content:center}
+.tile.sel{background:var(--tint);border-color:var(--tint)}
+.tile .cap{position:absolute;left:0;right:0;bottom:0;text-align:center;white-space:nowrap}
+.tile .wheelThumb{position:absolute;background-repeat:no-repeat}
+.tile .swatch{position:absolute;border-radius:50%;border:1px solid rgba(14,20,38,.12)}
+/* ---------- fly to bag ---------- */
+#fly{position:absolute;z-index:9;background-repeat:no-repeat;pointer-events:none;display:none}
+@media (prefers-reduced-motion:reduce){
+  #plus{transition:background-color .7s cubic-bezier(.45,0,.2,1)}
+  #pill{transition:background-color .7s cubic-bezier(.45,0,.2,1)}
+  .arrowBtn{transition:none}
+}
+</style>
+</head>
+<body>
+<div id="stage">
+  <nav id="nav">
+    <a class="logo" href="#">Pliko</a>
+    <div class="links" id="navLinks">
+      <a href="#" data-nav="bikes">Bikes</a>
+      <a href="#" data-nav="parts">Parts</a>
+      <a href="#" data-nav="journal">Journal</a>
+      <a href="#" id="bagLink">Bag (<span id="bagCount">2</span>)</a>
+    </div>
+  </nav>
+
+  <div id="pill" role="button" tabindex="0" aria-label="Configure Fold One"></div>
+  <div class="pillLayer" id="pillClosed">
+    <span class="plabel" id="pillLabel">Fold One</span>
+    <span class="pf" id="pillF">F</span>
+    <span class="ppriceLabel" id="pillPriceLabel">Price</span>
+    <span class="pprice" id="pillPrice">$2,480</span>
+  </div>
+  <div id="openF">F</div>
+  <div id="openName">Fold One</div>
+  <div id="openPriceLabel">Price</div>
+  <div id="openPrice">$2,480</div>
+
+  <div id="bikeLayer"></div>
+
+  <button id="plus" aria-label="Add to bag">
+    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+  </button>
+
+  <h1 id="title" aria-live="polite"><span class="pad">Fold&nbsp;<span id="titleWord2">one</span></span></h1>
+
+  <div id="controls">
+    <span id="counter">02<span class="dim"> / 05</span></span>
+    <button class="arrowBtn" id="prevBtn" aria-label="Previous bike"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 L8 12 L15 19"/></svg></button>
+    <button class="arrowBtn" id="nextBtn" aria-label="Next bike"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5 L16 12 L9 19"/></svg></button>
+  </div>
+
+  <div id="rightCol">
+    <button id="back" aria-label="Back to line-up"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6 L9 12 L15 18"/></svg><span>Back</span></button>
+    <div id="cfgTitle">Configure<br><em>the bike</em></div>
+    <div id="tabs" role="tablist" aria-label="Configuration options"></div>
+    <div id="optLabel">Wheels</div>
+    <div id="tiles"></div>
+  </div>
+
+  <div id="fly"></div>
+</div>
+<script>
+"use strict";
+/* ================= data ================= */
+const SHEET_URL = "https://images.higgs.ai/?default=1&output=webp&url=" + encodeURIComponent("https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261206_062221_7d37b102-0f45-4179-a736-5d902c916368.png") + "&w=3504&q=85";
+const WHEEL_URL = "https://images.higgs.ai/?default=1&output=webp&url=" + encodeURIComponent("https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20261206_062228_687cd5ed-73e0-4107-88c1-b82871b44d29.png") + "&w=1024&q=85";
+const SHEET_W = 3504, SHEET_H = 2336, CELL_W = 986, CELL_H = 666;
+const CELLS = [[70,338],[1236,338],[2406,338],[70,1366],[1236,1366]]; // cells 0..4
+const WHEEL_SHEET = 2048;
+const WHEELS = [
+  {name:"Five-spoke", box:[130,106,766,758]},
+  {name:"Classic",    box:[1140,102,772,762]},
+  {name:"Aero",       box:[130,1102,766,766]},
+  {name:"Mag",        box:[1140,1102,774,766]}
+];
+const BIKES = [
+  {name:"air",  price:2290, cell:1, panel:"#6573C2", hi:"#7482CD", plus:"#9BA6E3", tint:"#DDE1F5", on:"#F4F5FC", accent:"#5563B4"},
+  {name:"one",  price:2480, cell:0, panel:"#3A5EB8", hi:"#4C72D0", plus:"#6E97EC", tint:"#D2DAEC", on:"#F2F5FD", accent:"#3A5EB8"},
+  {name:"blue", price:2390, cell:2, panel:"#C8D5F4", hi:"#B6C7F0", plus:"#2F52B0", tint:"#D6E0F7", on:"#1D3378", accent:"#2F52B0"},
+  {name:"sand", price:2180, cell:4, panel:"#A6845B", hi:"#B29168", plus:"#D0B896", tint:"#EFE6D8", on:"#FBF7F0", accent:"#8E6E48"},
+  {name:"dusk", price:2560, cell:3, panel:"#D8D9DC", hi:"#C9CBCF", plus:"#2B2D33", tint:"#E1E2E5", on:"#24262B", accent:"#2B2D33"}
+];
+const TABS = [
+  {id:"wheels",    label:"Wheels",    icon:"wheel"},
+  {id:"saddle",    label:"Saddle",    icon:"saddle"},
+  {id:"handlebar", label:"Handlebar", icon:"handlebar"},
+  {id:"basket",    label:"Basket",    icon:"basket"}
+];
+const OPTIONS = {
+  wheels:    WHEELS.map(w => ({name:w.name, wheel:w})),
+  saddle:    [{name:"Cobalt",color:"#3A5EB8"},{name:"Black",color:"#1B1D22"},{name:"Tan",color:"#C99A6B"},{name:"Cream",color:"#EFE7D8"}],
+  handlebar: [{name:"Flat",color:"#2A2D33"},{name:"Riser",color:"#5B6070"},{name:"Cruiser",color:"#9AA0AE"},{name:"Drop",color:"#C9CDD6"}],
+  basket:    [{name:"Black",color:"#1B1D22"},{name:"Cobalt",color:"#3A5EB8"},{name:"Sand",color:"#D8C7A8"},{name:"None",color:"#FFFFFF"}]
+};
+const ICONS = {
+  wheel: '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="18" cy="18" r="14"/><circle cx="18" cy="18" r="2.4"/><path d="M18 4v11.6M18 20.4V32M4 18h11.6M20.4 18H32M8.1 8.1l7 7M27.9 27.9l-7-7M27.9 8.1l-7 7M8.1 27.9l7-7"/></svg>',
+  saddle: '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21c4-8 10-10 14-7 4 3 8 1 12-3"/><path d="M18 15v9"/><path d="M14 28h8"/></svg>',
+  handlebar: '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h28"/><path d="M9 13c0 6 2 9 5 9M27 13c0 6-2 9-5 9"/><path d="M18 13v12"/></svg>',
+  basket: '<svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13h20l-3 14H11z"/><path d="M14 13v14M22 13v14M18 13v14"/></svg>'
+};
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const lerp = (a,b,t) => a + (b-a)*t;
+const mod = (n,m) => ((n % m) + m) % m;
+const inOut3 = t => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2;
+const out3 = t => 1 - Math.pow(1-t, 3);
+const out4 = t => 1 - Math.pow(1-t, 4);
+const in2 = t => t*t*(1.25 - .25*t);
+const linear = t => t;
+const params = new URLSearchParams(location.search);
+const STILL = params.has("still");
+const NOAUTO = params.has("noauto");
+const REDUCED = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const money = n => "$" + n.toLocaleString("en-US");
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+/* crop helpers: CSS background-size/position maths from the prompt */
+function bgCrop(el, sheetW, sheetH, box){
+  const [x,y,w,h] = box;
+  el.style.backgroundSize = (sheetW/w*100) + "% " + (sheetH/h*100) + "%";
+  el.style.backgroundPosition = (x/(sheetW-w)*100) + "% " + (y/(sheetH-h)*100) + "%";
+}
+/* ================= state ================= */
+const state = {
+  current: 1, pos: 1,            // pos = fractional row position (continuous)
+  openP: 0, settle: 0, open: false, opening: false,
+  busy: false, queue: null,
+  bag: 2,
+  tab: "wheels", sel: {wheels:0, saddle:0, handlebar:0, basket:0},
+  pillAlpha: 1, titleY: 0, titleAlpha: 1,
+  introP: 0, introDone: false,
+  itemFade: 1, openStart: 0,
+  lastInput: performance.now(), lastSwitchEnd: 0,
+  dragging: false
+};
+const stage = $("stage"), pill = $("pill"), pillClosed = $("pillClosed"),
+  openF = $("openF"), openName = $("openName"), openPriceLabel = $("openPriceLabel"),
+  openPrice = $("openPrice"), plusBtn = $("plus"), titleEl = $("title"),
+  titleWord2 = $("titleWord2"), controls = $("controls"), counter = $("counter"),
+  nav = $("nav"), navLinks = $("navLinks"), bagLink = $("bagLink"), bagCount = $("bagCount"),
+  backBtn = $("back"), cfgTitle = $("cfgTitle"), tabsEl = $("tabs"),
+  optLabel = $("optLabel"), tilesEl = $("tiles"), flyEl = $("fly"),
+  bikeLayer = $("bikeLayer");
+/* build bike elements */
+const bikeEls = BIKES.map((b,i) => {
+  const d = document.createElement("div");
+  d.className = "bike" + (i === state.current ? " cur" : " other");
+  d.style.backgroundImage = "url(" + SHEET_URL + ")";
+  const c = CELLS[b.cell];
+  bgCrop(d, SHEET_W, SHEET_H, [c[0], c[1], CELL_W, CELL_H]);
+  bikeLayer.appendChild(d);
+  return d;
+});
+/* ================= tween engine ================= */
+const tweens = [];
+function animate(dur, ease, onUpdate, onDone){
+  if (REDUCED || dur <= 0){ onUpdate(1, 1); onDone && onDone(); return Promise.resolve(); }
+  return new Promise(res => tweens.push({start: performance.now(), dur, ease: ease || linear, onUpdate, onDone, res}));
+}
+function stepTweens(now){
+  for (let i = tweens.length - 1; i >= 0; i--){
+    const tw = tweens[i];
+    let t = (now - tw.start) / tw.dur; if (t > 1) t = 1;
+    tw.onUpdate(tw.ease(t), t);
+    if (t === 1){ tweens.splice(i, 1); tw.onDone && tw.onDone(); tw.res(); }
+  }
+}
+/* ================= layout ================= */
+let L = null; // computed layout constants, refreshed on resize
+function computeLayout(){
+  const vw = innerWidth, vh = innerHeight;
+  const isDesktop = vw >= 820 && (vw/vh) >= 0.9;
+  if (isDesktop){
+    const u = Math.min(vw/1440, vh/956);
+    const fx = (vw - 1440*u)/2, fy = (vh - 956*u)/2;
+    L = {vw, vh, isDesktop, u, m:0, fx, fy,
+      X: x => fx + x*u, Y: y => fy + y*u, S: v => v*u,
+      w0:394*u, w1:300*u, gap:34*u, b0:fy+575*u, b1:fy+556*u,
+      pill: {x: vw/2 - 126.5*u, y: fy+110*u, w:253*u, h:629*u, r:126.5*u},
+      openRect: {x:0, y:0, w:fx+602*u, h:vh, r:[0,80*u,80*u,0]},
+      openBike: {w:640*u, left:fx+87*u, bottom:fy+718*u}
+    };
+    L.d1 = L.w0/2 + L.gap + L.w1/2; L.step = L.w1 + L.gap;
+  } else {
+    const m = Math.min(vw/390, vh/844);
+    const ox = (vw - 390*m)/2;
+    L = {vw, vh, isDesktop, u:0, m, fx:ox, fy:0,
+      X: x => ox + x*m, Y: y => y*m, S: v => v*m,
+      w0:300*m, w1:200*m, gap:14*m, b0:392*m, b1:372*m,
+      pill: {x: vw/2 - 78*m, y: 128*m, w:156*m, h:384*m, r:78*m},
+      openRect: {x:0, y:0, w:vw, h:392*m, r:[0,0,40*m,40*m]},
+      openBike: {w:Math.min(330*m, vw*0.84), left:null, bottom:372*m}
+    };
+    L.openBike.left = (vw - L.openBike.w)/2;
+    L.d1 = L.w0/2 + L.gap + L.w1/2; L.step = L.w1 + L.gap;
+  }
+}
+function slotRect(k){
+  const a = Math.abs(k);
+  const x = a <= 1 ? L.d1*a : L.d1 + L.step*(a-1);
+  const w = a < 1 ? lerp(L.w0, L.w1, a) : L.w1;
+  const bottom = a < 1 ? lerp(L.b0, L.b1, a) : L.b1;
+  const h = w * CELL_H / CELL_W;
+  return {left: L.vw/2 + Math.sign(k)*x - w/2, top: bottom - h, w, h, bottom};
+}
+function currentBikeRect(){
+  const r = slotRect(0);
+  if (state.openP <= 0) return r;
+  const o = L.openBike, oh = o.w * CELL_H / CELL_W;
+  const t = inOut3(state.openP);
+  return {
+    left: lerp(r.left, o.left, t), top: lerp(r.top, o.bottom - oh, t),
+    w: lerp(r.w, o.w, t), h: lerp(r.h, oh, t), bottom: lerp(r.bottom, o.bottom, t)
+  };
+}
+/* ================= apply bike (colours + texts) ================= */
+function applyBike(idx){
+  const b = BIKES[idx];
+  stage.style.setProperty("--cobalt", b.panel);
+  stage.style.setProperty("--cobalt-hi", b.hi);
+  stage.style.setProperty("--plus", b.plus);
+  stage.style.setProperty("--tint", b.tint);
+  stage.style.setProperty("--on", b.on);
+  stage.style.setProperty("--accent", b.accent);
+  $("pillLabel").textContent = "Fold " + cap(b.name);
+  $("pillPrice").textContent = money(b.price);
+  openName.textContent = "Fold " + cap(b.name);
+  openPrice.textContent = money(b.price);
+  counter.innerHTML = String(idx+1).padStart(2,"0") + '<span class="dim"> / 05</span>';
+  pill.setAttribute("aria-label", "Configure Fold " + cap(b.name));
+  bikeEls.forEach((el,i) => el.className = "bike" + (i === idx ? " cur" : " other"));
+}
+/* ================= tabs & tiles ================= */
+function buildTabs(){
+  tabsEl.innerHTML = "";
+  TABS.forEach(t => {
+    const b = document.createElement("button");
+    b.className = "tab" + (t.id === state.tab ? " sel" : "");
+    b.setAttribute("role","tab");
+    b.setAttribute("aria-selected", t.id === state.tab ? "true" : "false");
+    b.setAttribute("aria-label", t.label);
+    b.innerHTML = ICONS[t.icon];
+    b.addEventListener("click", () => selectTab(t.id));
+    tabsEl.appendChild(b);
+  });
+}
+function buildTiles(){
+  tilesEl.innerHTML = "";
+  const opts = OPTIONS[state.tab];
+  optLabel.textContent = TABS.find(t => t.id === state.tab).label;
+  opts.forEach((o,i) => {
+    const b = document.createElement("button");
+    b.className = "tile" + (state.sel[state.tab] === i ? " sel" : "");
+    b.setAttribute("aria-label", o.name);
+    if (o.wheel){
+      const th = document.createElement("span");
+      th.className = "wheelThumb";
+      th.style.backgroundImage = "url(" + WHEEL_URL + ")";
+      bgCrop(th, WHEEL_SHEET, WHEEL_SHEET, o.wheel.box);
+      b.appendChild(th);
+    } else {
+      const sw = document.createElement("span");
+      sw.className = "swatch";
+      sw.style.background = o.color;
+      b.appendChild(sw);
+    }
+    const capEl = document.createElement("span");
+    capEl.className = "cap"; capEl.textContent = o.name;
+    b.appendChild(capEl);
+    b.addEventListener("click", () => { state.sel[state.tab] = i; buildTiles(); });
+    tilesEl.appendChild(b);
+  });
+}
+function selectTab(id){ state.tab = id; buildTabs(); buildTiles(); }
+/* ================= switch ================= */
+async function switchTo(dir){
+  if (state.busy){ state.queue = dir; return; }
+  state.busy = true; state.lastInput = performance.now();
+  await animate(300, linear, p => { state.pillAlpha = 1 - p; });
+  const next = mod(state.current + dir, 5);
+  state.current = next; applyBike(next);
+  const titleSwap = (async () => {
+    await animate(260, linear, p => { state.titleY = -1.05 * p; });
+    titleWord2.textContent = BIKES[next].name;
+    await animate(520, out3, p => { state.titleY = 1.05 * (1 - p); });
+    state.titleY = 0;
+  })();
+  const from = state.pos, to = state.pos + dir;
+  await animate(1000, inOut3, p => { state.pos = from + (to - from) * p; });
+  state.pos = to; state.lastSwitchEnd = performance.now();
+  await titleSwap;
+  await animate(300, linear, p => { state.pillAlpha = p; });
+  state.busy = false;
+  if (state.queue != null){ const q = state.queue; state.queue = null; switchTo(q); }
+}
+const nextBike = () => switchTo(1);
+const prevBike = () => switchTo(-1);
+/* ================= open / close configurator ================= */
+function itemProg(i, now){
+  if (!state.open && state.openP <= 0) return 0;
+  const t = (now - state.openStart - 380 - i*55) / 600;
+  return out3(clamp(t, 0, 1)) * state.itemFade;
+}
+async function openConfig(){
+  if (state.open || state.opening) return;
+  state.opening = true; state.open = true; state.openStart = performance.now();
+  state.lastInput = performance.now();
+  await animate(600, linear, p => { state.openP = p; });
+  await animate(700, out3, p => { state.settle = p; });
+  state.opening = false;
+  backBtn.focus();
+}
+async function closeConfig(){
+  if (!state.open || state.opening) return;
+  state.opening = true;
+  await animate(250, linear, p => { state.itemFade = 1 - p; });
+  await animate(850, out3, p => { state.openP = 1 - p; });
+  state.open = false; state.opening = false;
+  state.openP = 0; state.settle = 0; state.itemFade = 1;
+  pill.focus();
+}
+/* ================= add to bag ================= */
+async function addToBag(){
+  const r = currentBikeRect();
+  const bagR = bagLink.getBoundingClientRect();
+  const tx = bagR.left + bagR.width/2, ty = bagR.top + bagR.height/2;
+  const b = BIKES[state.current], c = CELLS[b.cell];
+  flyEl.style.display = "block";
+  flyEl.style.backgroundImage = "url(" + SHEET_URL + ")";
+  bgCrop(flyEl, SHEET_W, SHEET_H, [c[0], c[1], CELL_W, CELL_H]);
+  const lift = 120 * (L.isDesktop ? L.u : L.m);
+  await animate(850, inOut3, (p, t) => {
+    const x = lerp(r.left, tx - r.w*0.03, p), y = lerp(r.top, ty - r.h*0.03, p) - Math.sin(Math.PI*t) * lift;
+    const s = lerp(1, .06, in2(t));
+    flyEl.style.left = x + "px"; flyEl.style.top = y + "px";
+    flyEl.style.width = r.w + "px"; flyEl.style.height = r.h + "px";
+    flyEl.style.transform = "scale(" + s + ")";
+    flyEl.style.opacity = t > .85 ? String(1 - (t - .85)/.15) : "1";
+  });
+  flyEl.style.display = "none"; flyEl.style.transform = ""; flyEl.style.opacity = "1";
+  state.bag++; bagCount.textContent = state.bag;
+  bagLink.animate(
+    [{transform:"scale(1,1)"},{transform:"scale(.8,1.15)",offset:.33},{transform:"scale(1.15,.9)",offset:.66},{transform:"scale(1,1)"}],
+    {duration:420, easing:"cubic-bezier(.3,.7,.4,1)"}
+  );
+}
+/* ================= render ================= */
+function setBox(el, x, y, w, h){ el.style.left = x+"px"; el.style.top = y+"px"; el.style.width = w+"px"; el.style.height = h+"px"; }
+function render(now){
+  const s = L.S, u = L.isDesktop ? L.u : L.m;
+  const p = state.introP;
+  /* --- nav --- */
+  const logo = nav.querySelector(".logo");
+  if (L.isDesktop){
+    logo.style.left = L.X(70)+"px"; logo.style.top = (L.Y(50)-14*u)+"px"; logo.style.fontSize = 22*u+"px";
+    navLinks.style.right = (L.vw - L.X(1369))+"px"; navLinks.style.top = (L.Y(48)-10*u)+"px";
+    navLinks.style.fontSize = Math.max(11, 14*u)+"px"; navLinks.style.gap = 36*u+"px";
+    navLinks.querySelectorAll("a").forEach(a => { a.style.display = ""; });
+    bagLink.style.marginLeft = 24*u+"px";
+  } else {
+    logo.style.left = L.X(24)+"px"; logo.style.top = L.Y(26)+"px"; logo.style.fontSize = 21*u+"px";
+    navLinks.style.right = (L.vw - L.X(366))+"px"; navLinks.style.top = L.Y(29)+"px";
+    navLinks.style.fontSize = Math.max(13, 14*u)+"px"; navLinks.style.gap = 18*u+"px";
+    navLinks.querySelectorAll("a").forEach(a => {
+      a.style.display = (a.dataset.nav === "bikes" || a.id === "bagLink") ? "" : "none";
+    });
+    bagLink.style.marginLeft = "0px";
+  }
+  nav.style.opacity = state.introDone || p > .45 ? String(out3(clamp((p - .45)/.55, 0, 1)) || (state.introDone ? 1 : 0)) : "0";
+  nav.style.transform = "translateY(" + ((1 - (state.introDone ? 1 : out3(clamp((p - .45)/.55, 0, 1)))) * 8) + "px)";
+  nav.classList.toggle("inv", state.open && !L.isDesktop);
+  logo.style.color = (state.open && state.openP > .3) ? "var(--on)" : "";
+  if (L.isDesktop) navLinks.style.color = "";
+  else navLinks.style.color = (state.open && state.openP > .3) ? "var(--on)" : "";
+  /* --- panel rect (pill morph) --- */
+  const pr = L.pill, orr = L.openRect;
+  const e = in2(state.openP);
+  let pw = lerp(pr.w, orr.w, e), ph = lerp(pr.h, orr.h, e);
+  let px = lerp(pr.x, orr.x, e), py = lerp(pr.y, orr.y, e);
+  const over = (1 - state.settle) * 0.09 * orr.w * e; /* overshoot only while the panel is morphing */
+  if (L.isDesktop) pw += over; else ph += over * 0.5;
+  const rOpen = state.openP;
+  const rad = [
+    lerp(pr.r, orr.r[0], rOpen), lerp(pr.r, orr.r[1], rOpen),
+    lerp(pr.r, orr.r[2], rOpen), lerp(pr.r, orr.r[3], rOpen)
+  ];
+  setBox(pill, px, py, pw, ph);
+  pill.style.borderRadius = rad.map(v => v+"px").join(" ");
+  const pillIntro = out4(clamp((p - .2)/.8, 0, 1));
+  pill.style.opacity = String(state.pillAlpha * pillIntro);
+  pill.style.transform = "translateY(" + ((1 - pillIntro) * 40 * u) + "px)";
+  /* --- pill closed text --- */
+  const cO = state.pillAlpha * (1 - state.openP) * pillIntro;
+  pillClosed.style.opacity = String(cO);
+  pillClosed.style.left = pr.x+"px"; pillClosed.style.top = pr.y+"px";
+  pillClosed.style.width = pr.w+"px"; pillClosed.style.height = pr.h+"px";
+  if (L.isDesktop){
+    const lab = $("pillLabel"), f = $("pillF"), pl = $("pillPriceLabel"), pp = $("pillPrice");
+    lab.style.left = "50%"; lab.style.top = 45*u+"px"; lab.style.fontSize = 18*u+"px";
+    f.style.left = 79*u+"px"; f.style.top = 95*u+"px"; f.style.fontSize = 120*u+"px";
+    pl.style.left = 50*u+"px"; pl.style.top = 514*u+"px"; pl.style.fontSize = Math.max(11, 13*u)+"px";
+    pp.style.left = 49*u+"px"; pp.style.top = 534*u+"px"; pp.style.fontSize = 22*u+"px";
+  } else {
+    const lab = $("pillLabel"), f = $("pillF"), pl = $("pillPriceLabel"), pp = $("pillPrice");
+    lab.style.left = "50%"; lab.style.top = 28*u+"px"; lab.style.fontSize = 15*u+"px";
+    f.style.left = 56*u+"px"; f.style.top = 58*u+"px"; f.style.fontSize = 70*u+"px";
+    pl.style.left = 20*u+"px"; pl.style.top = 310*u+"px"; pl.style.fontSize = 11*u+"px";
+    pp.style.left = 20*u+"px"; pp.style.top = 328*u+"px"; pp.style.fontSize = 17*u+"px";
+  }
+  /* --- open-panel items --- */
+  const ip = i => itemProg(i, now);
+  if (L.isDesktop){
+    openName.style.left = 70*u+"px"; openName.style.top = L.Y(122)+"px"; openName.style.fontSize = 50*u+"px";
+    openF.style.left = 70*u+"px"; openF.style.top = L.Y(212)+"px"; openF.style.fontSize = 326*u+"px";
+    openPriceLabel.style.left = 72*u+"px"; openPriceLabel.style.top = L.Y(789)+"px"; openPriceLabel.style.fontSize = 20*u+"px";
+    openPrice.style.left = 70*u+"px"; openPrice.style.top = L.Y(818)+"px"; openPrice.style.fontSize = 38*u+"px";
+  } else {
+    openName.style.left = L.X(22)+"px"; openName.style.top = L.Y(84)+"px"; openName.style.fontSize = 30*u+"px";
+    openF.style.left = L.X(18)+"px"; openF.style.top = L.Y(130)+"px"; openF.style.fontSize = 200*u+"px";
+    openPriceLabel.style.right = (L.vw - L.X(368) + 56*u)+"px"; openPriceLabel.style.left = "auto";
+    openPriceLabel.style.top = L.Y(78)+"px"; openPriceLabel.style.fontSize = 12*u+"px";
+    openPrice.style.right = (L.vw - L.X(368) + 56*u)+"px"; openPrice.style.left = "auto";
+    openPrice.style.top = L.Y(96)+"px"; openPrice.style.fontSize = 20*u+"px";
+  }
+  openName.style.opacity = String(ip(0));
+  openName.style.transform = "translateY(" + ((1 - ip(0)) * 16 * u) + "px)";
+  openF.style.opacity = String(.09 * ip(1));
+  openF.style.transform = "translateY(" + ((1 - ip(1)) * 16 * u) + "px)";
+  openPriceLabel.style.opacity = String(ip(2));
+  openPriceLabel.style.transform = "translateY(" + ((1 - ip(2)) * 16 * u) + "px)";
+  openPrice.style.opacity = String(ip(3));
+  openPrice.style.transform = "translateY(" + ((1 - ip(3)) * 16 * u) + "px)";
+  /* --- bikes --- */
+  const fadeOthers = 1 - Math.min(1, state.openP * 2.2);
+  const introT = i => {
+    const k = mod(i - Math.round(state.pos) + 2.5, 5) - 2.5; // screen order slot at rest
+    const t = clamp(p * 1.6 - ((k + 2.5)/5) * 0.6, 0, 1);
+    return out4(t);
+  };
+  bikeEls.forEach((el, i) => {
+    const k = mod(i - state.pos + 2.5, 5) - 2.5;
+    let r = slotRect(k);
+    if (i === state.current && state.openP > 0) r = currentBikeRect();
+    const it = state.introDone ? 1 : introT(i);
+    const ox = (1 - it) * 90 * u;
+    setBox(el, r.left + ox, r.top, r.w, r.h);
+    let op = it;
+    if (i !== state.current) op *= fadeOthers;
+    el.style.opacity = String(clamp(op, 0, 1));
+    el.style.zIndex = i === state.current ? (state.openP > 0 ? 4 : 3) : 2;
+  });
+  /* --- plus --- */
+  let plusSize, plusX, plusY;
+  if (L.isDesktop){
+    const cx = pr.x + 180*u - 22.5*u, cy = pr.y + 538*u - 22.5*u;
+    const ox2 = L.X(275) - 33*u, oy2 = L.Y(803) - 33*u;
+    plusSize = lerp(45*u, 66*u, state.openP);
+    plusX = lerp(cx, ox2, e); plusY = lerp(cy, oy2, e);
+  } else {
+    const cx = pr.x + 100*u, cy = pr.y + 328*u;
+    const ox2 = L.vw - L.X(22) - 44*u, oy2 = L.Y(82);
+    plusSize = lerp(36*u, 44*u, state.openP);
+    plusX = lerp(cx, ox2, e); plusY = lerp(cy, oy2, e);
+  }
+  setBox(plusBtn, plusX, plusY, plusSize, plusSize);
+  const plusSvg = plusBtn.querySelector("svg");
+  plusSvg.setAttribute("width", plusSize * .5); plusSvg.setAttribute("height", plusSize * .5);
+  const plusO = (1 - state.openP) * state.pillAlpha * pillIntro + state.openP * ip(4);
+  plusBtn.style.opacity = String(clamp(plusO, 0, 1));
+  plusBtn.style.pointerEvents = plusO > .4 ? "" : "none";
+  /* --- title --- */
+  const tFade = (state.introDone ? 1 : out3(clamp((p - .45)/.55, 0, 1))) * (1 - clamp(state.openP * 3, 0, 1));
+  titleEl.style.opacity = String(clamp(tFade, 0, 1));
+  if (L.isDesktop){
+    titleEl.style.left = (L.X(70) - 2*u)+"px"; titleEl.style.top = (L.Y(745) - 0.2*137*u)+"px";
+    titleEl.style.fontSize = 137*u+"px";
+    titleWord2.style.fontSize = (137*1.13)*u+"px";
+  } else {
+    titleEl.style.left = L.X(22)+"px"; titleEl.style.top = (L.Y(560) - 0.2*76*u)+"px";
+    titleEl.style.fontSize = 76*u+"px";
+    titleWord2.style.fontSize = (76*1.13)*u+"px";
+  }
+  titleWord2.style.transform = "translateY(" + (state.titleY * 100) + "%)";
+  /* --- controls --- */
+  const cFade = (state.introDone ? 1 : out3(clamp((p - .45)/.55, 0, 1))) * (1 - clamp(state.openP * 3, 0, 1));
+  controls.style.opacity = String(clamp(cFade, 0, 1));
+  if (L.isDesktop){
+    controls.style.right = (L.vw - L.X(1369))+"px"; controls.style.left = "auto";
+    controls.style.top = (L.Y(817) - 17*u)+"px";
+    counter.style.fontSize = Math.max(11, 14*u)+"px"; counter.style.marginRight = 20*u+"px";
+    [$("prevBtn"), $("nextBtn")].forEach(b => { b.style.width = 34*u+"px"; b.style.height = 34*u+"px"; });
+    controls.style.gap = 14*u+"px";
+    controls.querySelectorAll(".arrowBtn svg").forEach(sv => { sv.setAttribute("width", 34*u*.4); sv.setAttribute("height", 34*u*.4); });
+  } else {
+    controls.style.left = L.X(22)+"px"; controls.style.right = (L.vw - L.X(368))+"px";
+    controls.style.top = L.Y(760)+"px"; controls.style.justifyContent = "space-between";
+    counter.style.fontSize = Math.max(13, 14*u)+"px"; counter.style.marginRight = "0px";
+    [$("prevBtn"), $("nextBtn")].forEach(b => { b.style.width = 44*u+"px"; b.style.height = 44*u+"px"; });
+    controls.style.gap = 10*u+"px";
+    controls.querySelectorAll(".arrowBtn svg").forEach(sv => { sv.setAttribute("width", 44*u*.4); sv.setAttribute("height", 44*u*.4); });
+  }
+  /* --- right column --- */
+  const rcO = ip(5), rcX = (1 - ip(5)) * 40 * u;
+  if (L.isDesktop){
+    setBox(backBtn, L.X(790), L.Y(135), 100*u, 42*u);
+    backBtn.style.fontSize = Math.max(11, 14*u)+"px";
+    backBtn.querySelector("svg").setAttribute("width", 16*u);
+    backBtn.querySelector("svg").setAttribute("height", 16*u);
+    controls.style.justifyContent = "";
+    openPriceLabel.style.right = "auto"; openPrice.style.right = "auto";
+    cfgTitle.style.left = L.X(786)+"px"; cfgTitle.style.top = L.Y(196)+"px"; cfgTitle.style.fontSize = 76*u+"px";
+    cfgTitle.querySelector("em").style.fontSize = (76*1.2)*u+"px";
+    tabsEl.style.left = L.X(790)+"px"; tabsEl.style.top = L.Y(402)+"px"; tabsEl.style.gap = 20*u+"px";
+    tabsEl.querySelectorAll(".tab").forEach(t => { t.style.width = 98*u+"px"; t.style.height = 85*u+"px"; });
+    tabsEl.querySelectorAll(".tab svg").forEach(sv => { sv.setAttribute("width", 36*u); sv.setAttribute("height", 36*u); });
+    optLabel.style.left = L.X(790)+"px"; optLabel.style.top = L.Y(532)+"px"; optLabel.style.fontSize = 20*u+"px";
+    tilesEl.style.left = L.X(789)+"px"; tilesEl.style.top = L.Y(577)+"px"; tilesEl.style.gap = 17*u+"px";
+    tilesEl.querySelectorAll(".tile").forEach(t => { t.style.width = 133*u+"px"; t.style.height = 147*u+"px"; });
+    tilesEl.querySelectorAll(".tile .cap").forEach(c => { c.style.fontSize = Math.max(11, 14*u)+"px"; c.style.paddingBottom = 14*u+"px"; });
+    tilesEl.querySelectorAll(".tile .wheelThumb").forEach(w => { w.style.width = 92*u+"px"; w.style.height = 92*u+"px"; w.style.top = 12*u+"px"; });
+    tilesEl.querySelectorAll(".tile .swatch").forEach(sw => { sw.style.width = 64*u+"px"; sw.style.height = 64*u+"px"; sw.style.top = 22*u+"px"; });
+  } else {
+    setBox(backBtn, L.X(22), L.Y(412), 86*u, 36*u);
+    backBtn.style.fontSize = 13*u+"px";
+    backBtn.querySelector("svg").setAttribute("width", 14*u);
+    backBtn.querySelector("svg").setAttribute("height", 14*u);
+    cfgTitle.style.left = L.X(22)+"px"; cfgTitle.style.top = L.Y(462)+"px"; cfgTitle.style.fontSize = 40*u+"px";
+    cfgTitle.querySelector("em").style.fontSize = (40*1.2)*u+"px";
+    tabsEl.style.left = L.X(22)+"px"; tabsEl.style.top = L.Y(582)+"px"; tabsEl.style.gap = 10*u+"px";
+    tabsEl.querySelectorAll(".tab").forEach(t => { t.style.width = 79*u+"px"; t.style.height = 62*u+"px"; });
+    tabsEl.querySelectorAll(".tab svg").forEach(sv => { sv.setAttribute("width", 28*u); sv.setAttribute("height", 28*u); });
+    optLabel.style.left = L.X(22)+"px"; optLabel.style.top = L.Y(660)+"px"; optLabel.style.fontSize = 16*u+"px";
+    tilesEl.style.left = L.X(22)+"px"; tilesEl.style.top = L.Y(690)+"px"; tilesEl.style.gap = 10*u+"px";
+    tilesEl.querySelectorAll(".tile").forEach(t => { t.style.width = 79*u+"px"; t.style.height = 104*u+"px"; });
+    tilesEl.querySelectorAll(".tile .cap").forEach(c => { c.style.fontSize = 11*u+"px"; c.style.paddingBottom = 10*u+"px"; });
+    tilesEl.querySelectorAll(".tile .wheelThumb").forEach(w => { w.style.width = 52*u+"px"; w.style.height = 52*u+"px"; w.style.top = 10*u+"px"; });
+    tilesEl.querySelectorAll(".tile .swatch").forEach(sw => { sw.style.width = 40*u+"px"; sw.style.height = 40*u+"px"; sw.style.top = 16*u+"px"; });
+  }
+  backBtn.style.opacity = String(ip(5)); backBtn.style.transform = "translateX(" + rcX + "px)";
+  cfgTitle.style.opacity = String(ip(6)); cfgTitle.style.transform = "translateX(" + ((1 - ip(6)) * 40 * u) + "px)";
+  tabsEl.style.opacity = String(ip(7)); tabsEl.style.transform = "translateX(" + ((1 - ip(7)) * 40 * u) + "px)";
+  optLabel.style.opacity = String(ip(8)); optLabel.style.transform = "translateX(" + ((1 - ip(8)) * 40 * u) + "px)";
+  tilesEl.style.opacity = String(ip(9)); tilesEl.style.transform = "translateX(" + ((1 - ip(9)) * 40 * u) + "px)";
+  const rcVisible = state.openP > 0.02;
+  [backBtn, cfgTitle, tabsEl, optLabel, tilesEl].forEach(el => { el.style.pointerEvents = rcVisible ? "" : "none"; });
+  openName.style.pointerEvents = "none"; openF.style.pointerEvents = "none";
+  openPriceLabel.style.pointerEvents = "none"; openPrice.style.pointerEvents = "none";
+}
+/* ================= intro ================= */
+function startIntro(){
+  if (STILL || REDUCED){ state.introP = 1; state.introDone = true; return; }
+  const t0 = performance.now();
+  (function tick(now){
+    const p = clamp((now - t0) / 1500, 0, 1);
+    state.introP = p;
+    if (p >= 1){ state.introDone = true; state.lastSwitchEnd = performance.now(); return; }
+    requestAnimationFrame(tick);
+  })(t0);
+}
+/* ================= input ================= */
+$("nextBtn").addEventListener("click", () => { state.lastInput = performance.now(); nextBike(); });
+$("prevBtn").addEventListener("click", () => { state.lastInput = performance.now(); prevBike(); });
+pill.addEventListener("click", () => { if (!state.dragging) openConfig(); });
+pill.addEventListener("keydown", e => {
+  if (e.key === "Enter" || e.key === " "){ e.preventDefault(); openConfig(); }
+});
+backBtn.addEventListener("click", closeConfig);
+plusBtn.addEventListener("click", e => { e.stopPropagation(); addToBag(); });
+addEventListener("keydown", e => {
+  if (e.key === "ArrowRight"){ state.lastInput = performance.now(); nextBike(); }
+  else if (e.key === "ArrowLeft"){ state.lastInput = performance.now(); prevBike(); }
+  else if (e.key === "Escape" && state.open){ closeConfig(); }
+});
+/* wheel / trackpad: one step per gesture, momentum tail never skips */
+let smooth = 0, lastWheelAt = 0;
+addEventListener("wheel", e => {
+  e.preventDefault();
+  const now = performance.now();
+  const d = e.deltaY, ad = Math.abs(d);
+  const prevSmooth = smooth;
+  smooth = 0.6 * smooth + 0.4 * ad;
+  const quiet = now - lastWheelAt > 220;
+  const freshNotch = ad >= 60 && (!state.busy || now - state.lastSwitchEnd > 350);
+  const surge = ad > 1.6 * prevSmooth + 3;
+  lastWheelAt = now;
+  state.lastInput = now;
+  if (quiet || freshNotch || surge) (d > 0 ? nextBike : prevBike)();
+}, {passive:false});
+/* pointer drag on the stage */
+let drag = null;
+stage.addEventListener("pointerdown", e => {
+  if (e.target.closest("button, a, #pill, .tab, .tile")) return;
+  state.lastInput = performance.now();
+  drag = {x0: e.clientX, pos0: state.pos, moved: false, lastX: e.clientX, lastT: performance.now(), vel: 0};
+  state.dragging = true;
+});
+addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x0;
+  const now = performance.now();
+  const dt = Math.max(1, now - drag.lastT);
+  drag.vel = 0.7 * drag.vel + 0.3 * ((e.clientX - drag.lastX) / dt);
+  drag.lastX = e.clientX; drag.lastT = now;
+  if (Math.abs(dx) > 8 && !drag.moved){
+    drag.moved = true;
+    animate(200, linear, p => { state.pillAlpha = 1 - p; });
+  }
+  if (drag.moved) state.pos = drag.pos0 - dx / (L.d1 || 1);
+});
+addEventListener("pointerup", async e => {
+  if (!drag) return;
+  const d = drag; drag = null; state.dragging = false;
+  if (!d.moved) return;
+  const target = clamp(Math.round(state.pos - d.vel * 150 / (L.d1 || 1)), d.pos0 - 1, d.pos0 + 1);
+  const from = state.pos;
+  await animate(650, out3, p => { state.pos = from + (target - from) * p; });
+  state.pos = target;
+  const idx = mod(Math.round(target), 5);
+  if (idx !== state.current){ state.current = idx; applyBike(idx); titleWord2.textContent = BIKES[idx].name; }
+  state.lastSwitchEnd = performance.now();
+  await animate(300, linear, p => { state.pillAlpha = p; });
+});
+/* autoplay: ~1.6s switch + 1s rest */
+setInterval(() => {
+  if (STILL || NOAUTO || REDUCED) return;
+  if (state.busy || state.open || state.dragging || !state.introDone) return;
+  if (document.visibilityState !== "visible") return;
+  const now = performance.now();
+  if (now - state.lastSwitchEnd > 1000 && now - state.lastInput > 1000) nextBike();
+}, 50);
+/* ================= main loop / boot ================= */
+function loop(now){
+  stepTweens(now);
+  render(now);
+  requestAnimationFrame(loop);
+}
+addEventListener("resize", computeLayout);
+computeLayout();
+applyBike(state.current);
+buildTabs();
+buildTiles();
+requestAnimationFrame(loop);
+let booted = false;
+function boot(){ if (booted) return; booted = true; startIntro(); }
+function imgReady(url){
+  return new Promise(res => { const im = new Image(); im.onload = () => res(); im.onerror = () => res(); im.src = url; setTimeout(res, 4000); });
+}
+Promise.race([
+  Promise.all([imgReady(SHEET_URL), imgReady(WHEEL_URL), document.fonts ? document.fonts.ready : Promise.resolve()]),
+  new Promise(res => setTimeout(res, 4500))
+]).then(boot);
+setTimeout(boot, 4000); /* failsafe forces the end state */
+</script>
+</body>
+</html>
